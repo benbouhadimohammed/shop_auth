@@ -1,11 +1,16 @@
-from fastapi import Header, HTTPException
-from jose import jwt, JWTError
+import hashlib
 import os
+from datetime import datetime, timezone
+
+from fastapi import Depends, Header, HTTPException
+from jose import jwt, JWTError
+from sqlalchemy.orm import Session
+
+from database import ApiKey, AuthLog, get_db
 
 SECRET_KEY = os.getenv("JWT_SECRET", "dev-secret-change-me")
 ALGORITHM = "HS256"
 
-API_KEY = os.getenv("SHOPDZ_API_KEY", "dev-api-key-change-me")
 
 def verify_jwt(authorization: str = Header(None)):
 
@@ -39,12 +44,29 @@ def verify_jwt(authorization: str = Header(None)):
         )
 
 
-def verify_api_key(x_api_key: str = Header(None)):
+# ----- Partie Yasmine : clés API -----
 
-    if x_api_key != API_KEY:
-        raise HTTPException(
-            status_code=401,
-            detail="Invalid API Key"
-        )
+def hacher(cle: str) -> str:
+    return hashlib.sha256(cle.encode()).hexdigest()
 
-    return True
+
+def verify_api_key(x_api_key: str = Header(None), db: Session = Depends(get_db)):
+    client, raison = None, "cle_absente"
+    if x_api_key:
+        client = db.query(ApiKey).filter(ApiKey.key_hash == hacher(x_api_key)).first()
+        if client is None:
+            raison = "cle_inconnue"
+        elif client.revoked_at:
+            raison = "cle_revoquee"
+        elif client.expires_at <= datetime.now(timezone.utc):
+            raison = "cle_expiree"
+        else:
+            raison = None
+
+    nom = client.client_name if client else None
+    db.add(AuthLog(identity=nom, method="api_key", success=raison is None, reason=raison))
+    db.commit()
+
+    if raison:
+        raise HTTPException(status_code=401, detail="Invalid API Key")
+    return nom

@@ -1,9 +1,8 @@
 from fastapi import FastAPI
 
-app = FastAPI(title="ShopDZ API")
+from database import Base, engine
+from Routes.Keys import router as keys_router
 
-@app.get("/")
-def home():
-    return {
-        "message": "ShopDZ API is running"
-    }
+app = FastAPI()
+Base.metadata.create_all(bind=engine)  # crée les tables
+app.include_router(keys_router, prefix="/api")
