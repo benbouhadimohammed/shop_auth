@@ -7,3 +7,4 @@ passlib[bcrypt]
 pyotp
 slowapi
 python-dotenv
+requests    
