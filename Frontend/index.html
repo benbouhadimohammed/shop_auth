@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f5f7fb">
+    <title>ShopDZ — Tableau de bord</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/styles.css">
+  </head>
+  <body>
+    <main id="auth-view" class="auth-layout">
+      <section class="auth-aside">
+        <a class="brand brand-light" href="/" aria-label="ShopDZ accueil">
+          <span class="brand-mark">S</span><span>shop<span class="brand-accent">dz</span></span>
+        </a>
+        <div class="auth-promo">
+          <span class="eyebrow">VOTRE COMMERCE, EN UN COUP D’ŒIL</span>
+          <h1>Les bonnes décisions commencent par les bonnes données.</h1>
+          <p>Retrouvez les tendances de vente, vos meilleurs produits et l’activité de vos clients dans un seul espace.</p>
+        </div>
+        <div class="aside-footer"><span class="status-dot"></span> Plateforme d’analyse sécurisée</div>
+        <div class="orb orb-one"></div><div class="orb orb-two"></div>
+      </section>
+
+      <section class="auth-main">
+        <div class="auth-card">
+          <div class="mobile-brand brand">
+            <span class="brand-mark">S</span><span>shop<span class="brand-accent">dz</span></span>
+          </div>
+          <div class="auth-heading">
+            <span class="step-label" id="auth-step-label">ESPACE ANALYSTE</span>
+            <h2 id="auth-title">Bon retour parmi nous</h2>
+            <p id="auth-subtitle">Connectez-vous pour accéder à votre tableau de bord.</p>
+          </div>
+
+          <form id="login-form" class="form-stack">
+            <label for="email">Adresse e-mail</label>
+            <div class="input-wrap">
+              <span class="input-icon" aria-hidden="true">＠</span>
+              <input id="email" name="email" type="email" autocomplete="username" placeholder="nom@entreprise.dz" required>
+            </div>
+            <div class="label-row">
+              <label for="password">Mot de passe</label>
+              <span class="helper-link">Accès protégé</span>
+            </div>
+            <div class="input-wrap">
+              <span class="input-icon" aria-hidden="true">▣</span>
+              <input id="password" name="password" type="password" autocomplete="current-password" placeholder="Votre mot de passe" required>
+              <button type="button" class="password-toggle" id="password-toggle" aria-label="Afficher le mot de passe">Afficher</button>
+            </div>
+            <button class="button button-primary" type="submit">
+              <span>Continuer</span><span aria-hidden="true">→</span>
+            </button>
+          </form>
+
+          <form id="totp-form" class="form-stack hidden">
+            <div class="totp-icon" aria-hidden="true">✳</div>
+            <label for="totp-code">Code de vérification</label>
+            <input id="totp-code" class="code-input" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" placeholder="000000" required>
+            <p class="form-hint">Saisissez le code à 6 chiffres de votre application d’authentification.</p>
+            <button class="button button-primary" type="submit">
+              <span>Vérifier et se connecter</span><span aria-hidden="true">→</span>
+            </button>
+            <button class="button button-quiet" id="back-to-login" type="button">← Retour à la connexion</button>
+          </form>
+
+          <div id="auth-message" class="notice hidden" role="alert"></div>
+          <div class="auth-security"><span aria-hidden="true">◈</span> Connexion sécurisée avec vérification en deux étapes</div>
+        </div>
+        <p class="copyright">© 2026 ShopDZ <span>·</span> Analyse des ventes</p>
+      </section>
+    </main>
+
+    <main id="dashboard-view" class="dashboard hidden">
+      <aside class="sidebar" id="sidebar">
+        <a class="brand" href="/" aria-label="ShopDZ">
+          <span class="brand-mark">S</span><span>shop<span class="brand-accent">dz</span></span>
+        </a>
+        <div class="workspace-label">ESPACE DE TRAVAIL</div>
+        <nav class="side-nav" aria-label="Navigation principale">
+          <a class="nav-link active" href="#overview"><span class="nav-icon">▦</span>Vue d’ensemble</a>
+          <a class="nav-link" href="#sales-charts"><span class="nav-icon">⌁</span>Statistiques</a>
+          <a class="nav-link" href="#orders"><span class="nav-icon">▤</span>Commandes</a>
+        </nav>
+        <div class="sidebar-bottom">
+          <div class="secure-card">
+            <span class="secure-icon">◈</span>
+            <div><strong>Compte sécurisé</strong><small>Protection TOTP active</small></div>
+            <span class="status-dot"></span>
+          </div>
+          <button class="profile-button" id="logout-button">
+            <span class="avatar" id="user-avatar">A</span>
+            <span class="profile-copy"><strong id="user-name">Analyste</strong><small>Session active</small></span>
+            <span class="logout-icon" aria-hidden="true">↗</span>
+          </button>
+        </div>
+      </aside>
+
+      <section class="dashboard-main">
+        <header class="topbar">
+          <button class="menu-button" id="menu-button" aria-label="Ouvrir la navigation">☰</button>
+          <div class="breadcrumbs">ShopDZ <span>/</span> <strong>Vue d’ensemble</strong></div>
+          <div class="topbar-right">
+            <span class="live-pill"><span class="status-dot"></span> Données en direct</span>
+            <button class="icon-button" id="refresh-button" aria-label="Actualiser les données" title="Actualiser">↻</button>
+            <span class="top-avatar" id="top-avatar">A</span>
+          </div>
+        </header>
+
+        <div class="page-content" id="overview">
+          <div class="page-heading">
+            <div>
+              <span class="eyebrow">VOTRE ACTIVITÉ</span>
+              <h1>Vue d’ensemble</h1>
+              <p>Voici les performances de votre boutique.</p>
+            </div>
+            <div class="date-chip"><span aria-hidden="true">▦</span><span id="today-date"></span></div>
+          </div>
+
+          <div id="dashboard-message" class="notice hidden" role="status"></div>
+          <section class="stats-grid" aria-label="Indicateurs clés">
+            <article class="stat-card">
+              <div class="stat-top"><span class="stat-icon mint">◈</span><span class="stat-caption">CHIFFRE D’AFFAIRES</span></div>
+              <div class="stat-value" id="stat-revenue">—</div>
+              <div class="stat-foot"><span class="stat-note">Commandes payées et livrées</span></div>
+            </article>
+            <article class="stat-card">
+              <div class="stat-top"><span class="stat-icon blue">▤</span><span class="stat-caption">COMMANDES</span></div>
+              <div class="stat-value" id="stat-orders">—</div>
+              <div class="stat-foot"><span class="stat-note">Commandes confirmées</span></div>
+            </article>
+            <article class="stat-card">
+              <div class="stat-top"><span class="stat-icon violet">◉</span><span class="stat-caption">PANIER MOYEN</span></div>
+              <div class="stat-value" id="stat-average">—</div>
+              <div class="stat-foot"><span class="stat-note">Valeur moyenne par commande</span></div>
+            </article>
+            <article class="stat-card">
+              <div class="stat-top"><span class="stat-icon amber">♙</span><span class="stat-caption">CLIENTS ACTIFS</span></div>
+              <div class="stat-value" id="stat-customers">—</div>
+              <div class="stat-foot"><span class="stat-note">Avec au moins un achat</span></div>
+            </article>
+          </section>
+
+          <section class="charts-grid" id="sales-charts">
+            <article class="panel revenue-panel">
+              <div class="panel-heading">
+                <div><span class="panel-kicker">ÉVOLUTION</span><h2>Ventes mensuelles</h2></div>
+                <span class="period-tag">12 derniers mois</span>
+              </div>
+              <div class="chart-summary"><strong id="chart-total">—</strong><span> chiffre d’affaires cumulé</span></div>
+              <div class="chart-wrap"><canvas id="monthly-chart" aria-label="Graphique des ventes mensuelles"></canvas></div>
+            </article>
+            <article class="panel products-panel">
+              <div class="panel-heading">
+                <div><span class="panel-kicker">PERFORMANCES</span><h2>Meilleurs produits</h2></div>
+                <span class="panel-symbol">↗</span>
+              </div>
+              <div id="products-list" class="rank-list"><div class="empty-state">Chargement des produits…</div></div>
+            </article>
+          </section>
+
+          <section class="lower-grid">
+            <article class="panel wilaya-panel">
+              <div class="panel-heading">
+                <div><span class="panel-kicker">RÉPARTITION GÉOGRAPHIQUE</span><h2>Ventes par wilaya</h2></div>
+                <span class="panel-symbol">⌖</span>
+              </div>
+              <div id="wilaya-list" class="wilaya-list"><div class="empty-state">Chargement des wilayas…</div></div>
+            </article>
+            <article class="panel orders-panel" id="orders">
+              <div class="panel-heading">
+                <div><span class="panel-kicker">ACTIVITÉ RÉCENTE</span><h2>Dernières commandes</h2></div>
+                <span class="panel-symbol">↗</span>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th>CLIENT</th><th>STATUT</th><th>MONTANT</th></tr></thead>
+                  <tbody id="orders-body"><tr><td colspan="3" class="empty-state">Chargement des commandes…</td></tr></tbody>
+                </table>
+              </div>
+            </article>
+          </section>
+          <footer class="dashboard-footer"><span>ShopDZ Analytics</span><span>Les données sont actualisées à la demande.</span></footer>
+        </div>
+      </section>
+    </main>
+    <script src="/app.js" defer></script>
+  </body>
+</html>
