@@ -7,5 +7,5 @@ passlib[bcrypt]
 pyotp
 slowapi
 python-dotenv
-requests    
+requests
 PyJWT
