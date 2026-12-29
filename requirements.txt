@@ -8,6 +8,9 @@ pyotp
 slowapi
 python-dotenv
 requests
+python-multipart
+pyspark
+httpx
 PyJWT
 bcrypt
 cryptography
