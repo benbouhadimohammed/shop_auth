@@ -17,7 +17,7 @@ app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 Base.metadata.create_all(bind=engine)  # crée les tables
 
 app.include_router(auth_router)
-app.include_router(keys_router, prefix="/api")
+app.include_router(keys_router)
 app.include_router(sales_router, prefix="/api")
 
 # Toujours en dernier : "/" capture toutes les routes restantes

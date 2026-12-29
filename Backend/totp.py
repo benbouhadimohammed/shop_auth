@@ -1,30 +1,57 @@
+import base64
+import hashlib
+import hmac
+import io
 import os
+import time
 from datetime import datetime, timedelta, timezone
 
 import bcrypt
 import jwt
 import pyotp
+import qrcode
+from cryptography.fernet import Fernet
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
+from qrcode.image.svg import SvgPathImage
 from slowapi import Limiter
 from slowapi.util import get_remote_address
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from database import User, get_db
 
 auth_router = APIRouter(prefix="/auth", tags=["auth-web"])
 bearer = HTTPBearer(auto_error=False)
 limiter = Limiter(key_func=get_remote_address)
 
-JWT_SECRET = os.getenv("WEB_JWT_SECRET", "change-moi-en-prod")
+
+def lire_secret(nom: str) -> str:
+    valeur = os.getenv(nom)
+    if not valeur:
+        raise RuntimeError(f"{nom} manquant dans .env : lancez d'abord  python installer.py")
+    return valeur
+
+
+JWT_SECRET = lire_secret("WEB_JWT_SECRET")
 JWT_ALG = "HS256"
 ISSUER = "auth-web"
 
-# Bouchon mémoire pour tests locaux (à remplacer par PostgreSQL / SQLAlchemy)
-USERS_DB: dict[str, dict] = {}
+# Chiffre les secrets TOTP en base (contrairement au mot de passe, il faut pouvoir les relire)
+coffre = Fernet(
+    base64.urlsafe_b64encode(hashlib.sha256(lire_secret("TOTP_ENC_KEY").encode()).digest())
+)
 
 
 class LoginRequest(BaseModel):
     email: str
     password: str
+
+
+class RegisterRequest(BaseModel):
+    email: str = Field(max_length=50, pattern=r"^[^@\s]+@[^@\s]+$")
+    password: str = Field(min_length=8, max_length=72)
 
 
 class TotpVerifyRequest(BaseModel):
@@ -53,48 +80,60 @@ def create_token(payload: dict, minutes: int) -> str:
     return jwt.encode(data, JWT_SECRET, algorithm=JWT_ALG)
 
 
-@auth_router.post("/register-test")
-def register_test(payload: LoginRequest):
-    email = payload.email.strip().lower()
-    if email in USERS_DB:
-        raise HTTPException(status_code=409, detail="utilisateur déjà existant")
-    secret = pyotp.random_base32()
-    USERS_DB[email] = {
-        "email": email,
-        "role": "analyst",
-        "password_hash": hash_password(payload.password),
-        "totp_secret": secret,
-        "totp_enabled": False,
+def reponse_2fa(user: User) -> dict:
+    """Mot de passe validé : on demande le code TOTP, sans donner accès aux données."""
+    reponse = {
+        "mfa_required": True,
+        "totp_enabled": user.last_totp_step is not None,
+        "pre_auth_token": create_token(
+            {"sub": user.username, "role": user.role, "scope": "2fa_pending"}, minutes=5
+        ),
+        "token_type": "Bearer",
     }
-    uri = pyotp.totp.TOTP(secret).provisioning_uri(
-        name=email, issuer_name="SalesDashboard"
+    # Le QR code n'est montré que jusqu'au premier code valide, plus jamais ensuite
+    if user.last_totp_step is None:
+        secret = coffre.decrypt(user.totp_secret_enc.encode()).decode()
+        uri = pyotp.TOTP(secret).provisioning_uri(name=user.username, issuer_name="ShopDZ")
+        image = io.BytesIO()
+        qrcode.make(uri, image_factory=SvgPathImage).save(image)
+        reponse["qr_code"] = (
+            "data:image/svg+xml;base64," + base64.b64encode(image.getvalue()).decode()
+        )
+        reponse["totp_secret"] = secret
+    return reponse
+
+
+@auth_router.post("/register", status_code=201)
+@limiter.limit("5/minute")
+def register(request: Request, payload: RegisterRequest, db: Session = Depends(get_db)):
+    user = User(
+        username=payload.email.strip().lower(),
+        password_hash=hash_password(payload.password),
+        totp_secret_enc=coffre.encrypt(pyotp.random_base32().encode()).decode(),
+        role="analyst",  # jamais choisi par le client ; admin : voir donner_admin.py
     )
-    return {"email": email, "provisioning_uri": uri}
+    db.add(user)
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=409, detail="Un compte existe déjà avec cet e-mail.")
+    return reponse_2fa(user)
 
 
 @auth_router.post("/login")
 @limiter.limit("5/minute")
-def login(request: Request, payload: LoginRequest):
+def login(request: Request, payload: LoginRequest, db: Session = Depends(get_db)):
     email = payload.email.strip().lower()
-    user = USERS_DB.get(email)
-    if not user or not verify_password(payload.password, user["password_hash"]):
+    user = db.query(User).filter(User.username == email).first()
+    if not user or not verify_password(payload.password, user.password_hash):
         raise HTTPException(status_code=401, detail="identifiants invalides")
-
-    pre_token = create_token(
-        {"sub": user["email"], "role": user["role"], "scope": "2fa_pending"},
-        minutes=5,
-    )
-    return {
-        "mfa_required": True,
-        "totp_enabled": user["totp_enabled"],
-        "pre_auth_token": pre_token,
-        "token_type": "Bearer",
-    }
+    return reponse_2fa(user)
 
 
 @auth_router.post("/2fa/verify")
 @limiter.limit("5/minute")
-def verify_2fa(request: Request, payload: TotpVerifyRequest):
+def verify_2fa(request: Request, payload: TotpVerifyRequest, db: Session = Depends(get_db)):
     try:
         claims = jwt.decode(
             payload.pre_auth_token, JWT_SECRET, algorithms=[JWT_ALG], issuer=ISSUER
@@ -105,7 +144,7 @@ def verify_2fa(request: Request, payload: TotpVerifyRequest):
     if claims.get("scope") != "2fa_pending":
         raise HTTPException(status_code=403, detail="scope invalide")
 
-    user = USERS_DB.get(claims["sub"])
+    user = db.query(User).filter(User.username == claims["sub"]).first()
     if not user:
         raise HTTPException(status_code=401, detail="utilisateur introuvable")
 
@@ -113,13 +152,23 @@ def verify_2fa(request: Request, payload: TotpVerifyRequest):
     if not (code.isdigit() and len(code) == 6):
         raise HTTPException(status_code=400, detail="code TOTP à 6 chiffres requis")
 
-    totp = pyotp.TOTP(user["totp_secret"])
-    if not totp.verify(code, valid_window=1):
+    totp = pyotp.TOTP(coffre.decrypt(user.totp_secret_enc.encode()).decode())
+    pas_actuel = int(time.time()) // 30
+    # Tolérance de ±30 s ; on retient le pas utilisé pour refuser un code déjà servi
+    pas = next(
+        (p for p in (pas_actuel - 1, pas_actuel, pas_actuel + 1)
+         if hmac.compare_digest(totp.at(p * 30), code)),
+        None,
+    )
+    if pas is None:
         raise HTTPException(status_code=401, detail="code TOTP invalide")
+    if user.last_totp_step is not None and pas <= user.last_totp_step:
+        raise HTTPException(status_code=401, detail="code déjà utilisé, attendez le suivant")
 
-    user["totp_enabled"] = True
+    user.last_totp_step = pas
+    db.commit()
     access_token = create_token(
-        {"sub": user["email"], "role": user["role"], "scope": "analyst_session"},
+        {"sub": user.username, "role": user.role, "scope": "analyst_session"},
         minutes=60,
     )
     return {"access_token": access_token, "token_type": "Bearer", "expires_in": 3600}

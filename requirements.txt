@@ -9,3 +9,7 @@ slowapi
 python-dotenv
 requests
 PyJWT
+bcrypt
+cryptography
+qrcode
+psycopg[binary]

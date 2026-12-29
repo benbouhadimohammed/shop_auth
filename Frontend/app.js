@@ -2,6 +2,7 @@ const authView = document.querySelector("#auth-view");
 const dashboardView = document.querySelector("#dashboard-view");
 const loginForm = document.querySelector("#login-form");
 const totpForm = document.querySelector("#totp-form");
+const registerForm = document.querySelector("#register-form");
 const authMessage = document.querySelector("#auth-message");
 const dashboardMessage = document.querySelector("#dashboard-message");
 
@@ -37,7 +38,9 @@ async function request(path, options = {}) {
     if (response.status === 401 && accessToken) {
       signOut("Votre session a expiré. Veuillez vous reconnecter.");
     }
-    throw new Error(body.detail || body.message || "Une erreur est survenue. Réessayez.");
+    // Erreur de validation : FastAPI renvoie une liste au lieu d'un texte
+    const detail = Array.isArray(body.detail) ? body.detail.map((item) => item.msg).join(" ") : body.detail;
+    throw new Error(detail || body.message || body.error || "Une erreur est survenue. Réessayez.");
   }
   return body;
 }
@@ -59,6 +62,66 @@ function setBusy(form, busy, label) {
   button.firstElementChild.textContent = busy ? label : button.dataset.label;
 }
 
+const authSteps = {
+  login: [loginForm, "ESPACE ANALYSTE", "Bon retour parmi nous", "Connectez-vous pour accéder à votre tableau de bord."],
+  register: [registerForm, "NOUVEAU COMPTE", "Créer un compte", "Vous activerez ensuite la vérification en deux étapes."],
+  totp: [totpForm, "VÉRIFICATION EN DEUX ÉTAPES", "Vérifiez votre identité", "Une dernière étape pour accéder à votre espace."],
+  setup: [totpForm, "VÉRIFICATION EN DEUX ÉTAPES", "Protégez votre compte", "À faire une seule fois, avec votre téléphone."],
+};
+
+function showStep(name) {
+  const [form, label, title, subtitle] = authSteps[name];
+  for (const item of [loginForm, registerForm, totpForm]) item.classList.toggle("hidden", item !== form);
+  document.querySelector("#auth-step-label").textContent = label;
+  document.querySelector("#auth-title").textContent = title;
+  document.querySelector("#auth-subtitle").textContent = subtitle;
+  authMessage.classList.add("hidden");
+}
+
+function showTotpStep(result) {
+  if (!result.pre_auth_token || !result.mfa_required) {
+    throw new Error("La réponse du serveur ne contient pas le jeton de vérification attendu.");
+  }
+  pendingToken = result.pre_auth_token;
+  setQrCode(result.qr_code, result.totp_secret);
+  showStep(result.qr_code ? "setup" : "totp");
+  document.querySelector("#totp-code").focus();
+}
+
+function setQrCode(image = "", secret = "") {
+  document.querySelector("#totp-setup").classList.toggle("hidden", !image);
+  const qr = document.querySelector("#totp-qr");
+  if (image) qr.src = image;
+  else qr.removeAttribute("src");
+  document.querySelector("#totp-secret").textContent = secret;
+}
+
+registerForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  authMessage.classList.add("hidden");
+  const form = new FormData(registerForm);
+  if (form.get("password") !== form.get("confirm")) {
+    showAuthMessage("Les deux mots de passe sont différents.");
+    return;
+  }
+  setBusy(registerForm, true, "Création…");
+  try {
+    const result = await request("/auth/register", {
+      method: "POST",
+      body: JSON.stringify({ email: form.get("email"), password: form.get("password") }),
+    });
+    document.querySelector("#email").value = form.get("email");
+    registerForm.reset();
+    showTotpStep(result);
+  } catch (error) {
+    showAuthMessage(error.message);
+  } finally {
+    setBusy(registerForm, false, "Création…");
+  }
+});
+
+document.querySelector("#show-register").addEventListener("click", () => showStep("register"));
+
 loginForm.addEventListener("submit", async (event) => {
   event.preventDefault();
   authMessage.classList.add("hidden");
@@ -72,16 +135,7 @@ loginForm.addEventListener("submit", async (event) => {
         password: form.get("password"),
       }),
     });
-    if (!result.pre_auth_token || !result.mfa_required) {
-      throw new Error("La réponse du serveur ne contient pas le jeton de vérification attendu.");
-    }
-    pendingToken = result.pre_auth_token;
-    loginForm.classList.add("hidden");
-    totpForm.classList.remove("hidden");
-    document.querySelector("#auth-step-label").textContent = "VÉRIFICATION EN DEUX ÉTAPES";
-    document.querySelector("#auth-title").textContent = "Vérifiez votre identité";
-    document.querySelector("#auth-subtitle").textContent = "Une dernière étape pour accéder à votre espace.";
-    document.querySelector("#totp-code").focus();
+    showTotpStep(result);
   } catch (error) {
     showAuthMessage(error.message);
   } finally {
@@ -102,6 +156,7 @@ totpForm.addEventListener("submit", async (event) => {
     if (!result.access_token) throw new Error("Le serveur n’a pas retourné de jeton d’accès.");
     accessToken = result.access_token;
     pendingToken = "";
+    setQrCode();
     const email = document.querySelector("#email").value.trim();
     const displayName = email.split("@")[0] || "Analyste";
     document.querySelector("#user-name").textContent = displayName;
@@ -122,16 +177,14 @@ totpForm.addEventListener("submit", async (event) => {
   }
 });
 
-document.querySelector("#back-to-login").addEventListener("click", () => {
-  pendingToken = "";
-  totpForm.reset();
-  totpForm.classList.add("hidden");
-  loginForm.classList.remove("hidden");
-  document.querySelector("#auth-step-label").textContent = "ESPACE ANALYSTE";
-  document.querySelector("#auth-title").textContent = "Bon retour parmi nous";
-  document.querySelector("#auth-subtitle").textContent = "Connectez-vous pour accéder à votre tableau de bord.";
-  authMessage.classList.add("hidden");
-});
+for (const button of document.querySelectorAll("[data-back-to-login]")) {
+  button.addEventListener("click", () => {
+    pendingToken = "";
+    totpForm.reset();
+    setQrCode();
+    showStep("login");
+  });
+}
 
 document.querySelector("#password-toggle").addEventListener("click", (event) => {
   const password = document.querySelector("#password");
@@ -147,12 +200,8 @@ function signOut(message = "") {
   authView.classList.remove("hidden");
   totpForm.reset();
   loginForm.reset();
-  totpForm.classList.add("hidden");
-  loginForm.classList.remove("hidden");
-  document.querySelector("#auth-step-label").textContent = "ESPACE ANALYSTE";
-  document.querySelector("#auth-title").textContent = "Bon retour parmi nous";
-  document.querySelector("#auth-subtitle").textContent = "Connectez-vous pour accéder à votre tableau de bord.";
-  authMessage.classList.add("hidden");
+  setQrCode();
+  showStep("login");
   dashboardMessage.classList.add("hidden");
   if (message) showAuthMessage(message);
 }

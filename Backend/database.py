@@ -1,6 +1,7 @@
 import os
 from dotenv import load_dotenv
-from sqlalchemy import create_engine, Column, Integer, String, Boolean, DateTime, func
+from sqlalchemy import create_engine, BigInteger, Column, Integer, String, Text, Boolean, DateTime, func
+from sqlalchemy.dialects.postgresql import INET
 from sqlalchemy.orm import declarative_base, sessionmaker
 
 load_dotenv()
@@ -15,6 +16,19 @@ def get_db():
         yield db
     finally:
         db.close()
+
+
+class User(Base):
+    __tablename__ = "users"
+    id = Column(Integer, primary_key=True)
+    username = Column(String(50), unique=True, nullable=False)  # l'e-mail
+    password_hash = Column(Text, nullable=False)  # bcrypt
+    totp_secret_enc = Column(Text)  # secret TOTP chiffré
+    last_totp_step = Column(BigInteger)  # vide tant que la 2FA n'est pas activée
+    role = Column(String(20), nullable=False, default="analyst", server_default="analyst")
+    failed_attempts = Column(Integer, nullable=False, default=0, server_default="0")
+    locked_until = Column(DateTime(timezone=True))
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
 
 
 class ApiKey(Base):
@@ -34,4 +48,5 @@ class AuthLog(Base):
     method = Column(String(20), nullable=False)
     success = Column(Boolean, nullable=False)
     reason = Column(String(50))
+    ip_address = Column(INET)
     created_at = Column(DateTime(timezone=True), server_default=func.now())

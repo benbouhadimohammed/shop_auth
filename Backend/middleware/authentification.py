@@ -2,7 +2,7 @@ import hashlib
 import os
 from datetime import datetime, timezone
 
-from fastapi import Depends, Header, HTTPException
+from fastapi import Depends, Header, HTTPException, Request
 from jose import jwt, JWTError
 from sqlalchemy.orm import Session
 
@@ -50,7 +50,9 @@ def hacher(cle: str) -> str:
     return hashlib.sha256(cle.encode()).hexdigest()
 
 
-def verify_api_key(x_api_key: str = Header(None), db: Session = Depends(get_db)):
+def verify_api_key(
+    request: Request, x_api_key: str = Header(None), db: Session = Depends(get_db)
+):
     client, raison = None, "cle_absente"
     if x_api_key:
         client = db.query(ApiKey).filter(ApiKey.key_hash == hacher(x_api_key)).first()
@@ -64,7 +66,8 @@ def verify_api_key(x_api_key: str = Header(None), db: Session = Depends(get_db))
             raison = None
 
     nom = client.client_name if client else None
-    db.add(AuthLog(identity=nom, method="api_key", success=raison is None, reason=raison))
+    db.add(AuthLog(identity=nom, method="api_key", success=raison is None, reason=raison,
+                   ip_address=request.client.host))
     db.commit()
 
     if raison:

@@ -34,8 +34,8 @@ CREATE TABLE api_keys (
   id          SERIAL PRIMARY KEY,
   client_name VARCHAR(100) NOT NULL,
   key_hash    CHAR(64) NOT NULL UNIQUE,          -- SHA-256
-  status      VARCHAR(10) NOT NULL DEFAULT 'active' CHECK (status IN ('active','revoked')),
   expires_at  TIMESTAMPTZ NOT NULL,
+  revoked_at  TIMESTAMPTZ,                       -- vide = clé active
   created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
@@ -53,6 +53,7 @@ CREATE TABLE auth_logs (
   identity   VARCHAR(100),
   method     VARCHAR(20) NOT NULL CHECK (method IN ('password','totp','refresh','api_key','client_credentials','jwt')),
   success    BOOLEAN NOT NULL,
+  reason     VARCHAR(50),                        -- cause de l'échec
   ip_address INET,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );

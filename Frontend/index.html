@@ -54,17 +54,50 @@
             <button class="button button-primary" type="submit">
               <span>Continuer</span><span aria-hidden="true">→</span>
             </button>
+            <button class="button button-quiet" id="show-register" type="button">Pas encore de compte ? Créer un compte</button>
+          </form>
+
+          <form id="register-form" class="form-stack hidden">
+            <label for="register-email">Adresse e-mail</label>
+            <div class="input-wrap">
+              <span class="input-icon" aria-hidden="true">＠</span>
+              <input id="register-email" name="email" type="email" autocomplete="username" maxlength="50" placeholder="nom@entreprise.dz" required>
+            </div>
+            <label for="register-password">Mot de passe</label>
+            <div class="input-wrap">
+              <span class="input-icon" aria-hidden="true">▣</span>
+              <input id="register-password" name="password" type="password" autocomplete="new-password" minlength="8" maxlength="72" placeholder="8 caractères minimum" required>
+            </div>
+            <label for="register-confirm">Confirmer le mot de passe</label>
+            <div class="input-wrap">
+              <span class="input-icon" aria-hidden="true">▣</span>
+              <input id="register-confirm" name="confirm" type="password" autocomplete="new-password" minlength="8" maxlength="72" placeholder="Le même mot de passe" required>
+            </div>
+            <button class="button button-primary" type="submit">
+              <span>Créer mon compte</span><span aria-hidden="true">→</span>
+            </button>
+            <button class="button button-quiet" data-back-to-login type="button">← J’ai déjà un compte</button>
           </form>
 
           <form id="totp-form" class="form-stack hidden">
             <div class="totp-icon" aria-hidden="true">✳</div>
+            <div id="totp-setup" class="totp-setup hidden">
+              <p class="form-hint">1. Ouvrez Google Authenticator, appuyez sur + puis « Scanner un code QR ».</p>
+              <img id="totp-qr" alt="Code QR à scanner avec Google Authenticator">
+              <details>
+                <summary>Impossible de scanner ?</summary>
+                <p class="form-hint">Choisissez « Saisir une clé de configuration » et entrez :</p>
+                <code id="totp-secret"></code>
+              </details>
+              <p class="form-hint">2. Entrez ci-dessous le code affiché par l’application.</p>
+            </div>
             <label for="totp-code">Code de vérification</label>
             <input id="totp-code" class="code-input" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" placeholder="000000" required>
             <p class="form-hint">Saisissez le code à 6 chiffres de votre application d’authentification.</p>
             <button class="button button-primary" type="submit">
               <span>Vérifier et se connecter</span><span aria-hidden="true">→</span>
             </button>
-            <button class="button button-quiet" id="back-to-login" type="button">← Retour à la connexion</button>
+            <button class="button button-quiet" data-back-to-login type="button">← Retour à la connexion</button>
           </form>
 
           <div id="auth-message" class="notice hidden" role="alert"></div>

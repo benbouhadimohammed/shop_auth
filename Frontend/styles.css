@@ -58,6 +58,11 @@ button { cursor: pointer; }
 .code-input { width: 100%; height: 56px; border: 1px solid #e3e8ef; border-radius: 9px; outline: 0; color: var(--ink); font: 700 23px Manrope, sans-serif; letter-spacing: 11px; text-align: center; }
 .code-input::placeholder { color: #c3cad4; }
 .form-hint { margin: -4px 0 3px; color: #8b95a5; font-size: 11px; line-height: 1.5; }
+.totp-setup { display: grid; gap: 10px; }
+.totp-setup img { width: 190px; height: 190px; justify-self: center; border: 1px solid #e3e8ef; border-radius: 9px; background: #fff; }
+.totp-setup summary { color: #748095; font-size: 11px; cursor: pointer; }
+.totp-setup details p { margin: 8px 0; }
+.totp-setup code { font-size: 13px; overflow-wrap: anywhere; user-select: all; }
 .auth-security { display: flex; justify-content: center; align-items: center; gap: 8px; margin-top: 25px; color: #8993a4; font-size: 10px; }
 .auth-security span { color: var(--green); font-size: 14px; }
 .notice { padding: 12px 14px; border-radius: 8px; font-size: 12px; line-height: 1.5; }
