@@ -1,10 +1,13 @@
 import os
-import time
-import requests
 
-BASE = os.getenv("API_URL", "http://localhost:3000")  # HTTPS dans la version finale
+import requests
+from dotenv import load_dotenv
+
+load_dotenv()
+
+BASE = os.getenv("API_URL", "http://localhost:8000")
 CLIENT_ID = os.getenv("CLIENT_ID", "spark-job")
-CLIENT_SECRET = os.getenv("CLIENT_SECRET", "secret-de-test")
+CLIENT_SECRET = os.getenv("CLIENT_SECRET")
 
 
 class ClientAPI:
@@ -12,6 +15,8 @@ class ClientAPI:
         self.token = None
 
     def demander_token(self):
+        if not CLIENT_SECRET:
+            raise RuntimeError("CLIENT_SECRET doit être défini dans .env")
         r = requests.post(f"{BASE}/auth/token",
                           data={"grant_type": "client_credentials"},
                           auth=(CLIENT_ID, CLIENT_SECRET), timeout=10)
@@ -36,7 +41,4 @@ class ClientAPI:
 
 if __name__ == "__main__":
     api = ClientAPI()
-    print(api.get("/api/data"))
-    # Test du renouvellement : lancer le serveur avec DUREE_TOKEN=5
-    time.sleep(7)
     print(api.get("/api/data"))

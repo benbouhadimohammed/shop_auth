@@ -7,6 +7,7 @@ from slowapi.errors import RateLimitExceeded
 
 from database import Base, engine
 from Routes.Keys import router as keys_router
+from Routes.machine_auth import router as machine_auth_router
 from Routes.sales import router as sales_router
 from totp import auth_router, limiter
 
@@ -17,6 +18,7 @@ app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 Base.metadata.create_all(bind=engine)  # crée les tables
 
 app.include_router(auth_router)
+app.include_router(machine_auth_router)
 app.include_router(keys_router)
 app.include_router(sales_router, prefix="/api")
 

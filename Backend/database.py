@@ -41,6 +41,16 @@ class ApiKey(Base):
     revoked_at = Column(DateTime(timezone=True))
 
 
+class MachineClient(Base):
+    __tablename__ = "machine_clients"
+    client_id = Column(String(50), primary_key=True)
+    secret_hash = Column(Text, nullable=False)
+    role = Column(String(20), nullable=False, default="spark_job", server_default="spark_job")
+    active = Column(Boolean, nullable=False, default=True, server_default="true")
+    failed_attempts = Column(Integer, nullable=False, default=0, server_default="0")
+    locked_until = Column(DateTime(timezone=True))
+
+
 class AuthLog(Base):
     __tablename__ = "auth_logs"
     id = Column(Integer, primary_key=True)
