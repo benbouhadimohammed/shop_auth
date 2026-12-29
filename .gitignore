@@ -1,6 +1,7 @@
 venv/
 __pycache__/
 .env
+.secrets/
 *.pyc
 .pytest_cache/
 nocturne.log
